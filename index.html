@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Europe Around 1500 — Map Quiz</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#1f2937;background:#f3f6fb}
+*{box-sizing:border-box} body{margin:0;padding:24px}
+main{max-width:760px;margin:0 auto;background:white;border-radius:18px;padding:28px;box-shadow:0 8px 28px #1f29331a}
+h1{margin-top:0;color:#17365d} .sub{color:#536273;line-height:1.5}
+.pill{display:inline-block;background:#e8f0fb;color:#17365d;padding:7px 12px;border-radius:20px;font-size:.9rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:18px 0}
+button,select{font:inherit;border-radius:10px;padding:11px 15px;border:1px solid #cbd5e1;background:white;cursor:pointer}
+button.primary{background:#1d4ed8;color:white;border-color:#1d4ed8}
+button:disabled{opacity:.55;cursor:not-allowed}
+.question{font-size:1.35rem;font-weight:700;margin:22px 0 16px}
+.answers{display:grid;gap:10px}
+.answers button{text-align:left;padding:14px;border:2px solid #dbe3ee}
+.answers button:hover:not(:disabled){border-color:#2563eb;background:#f3f7ff}
+.answers button.correct{border-color:#16803d;background:#eaf8ef}
+.answers button.wrong{border-color:#c2410c;background:#fff1e9}
+.feedback{min-height:52px;margin:16px 0;font-weight:600;line-height:1.5}
+.small{font-size:.92rem;color:#64748b}
+#result{display:none;margin-top:22px;padding:18px;background:#eff6ff;border-radius:12px}
+details{margin-top:24px;border-top:1px solid #e2e8f0;padding-top:16px}
+summary{cursor:pointer;font-weight:700}
+ol{line-height:1.8}
+@media(max-width:520px){body{padding:12px}main{padding:20px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Europe Around 1500: Map Quiz</h1>
+<p class="sub">Practice matching the numbers on your class map to the correct places in Europe. Choose an answer to get instant feedback.</p>
+<div class="row">
+<span class="pill" id="progress">Question 1 of 12</span>
+<strong id="score">Score: 0</strong>
+</div>
+<div class="row">
+<label for="mode"><strong>Answer style:</strong>
+<select id="mode"><option value="choice">Multiple choice</option><option value="typed">Type the answer</option></select>
+</label>
+<button id="shuffle" type="button">Shuffle questions</button>
+</div>
+<div id="quiz">
+<div class="question" id="question">Which place is number 1?</div>
+<div id="choices" class="answers"></div>
+<div id="typedArea" hidden>
+<input id="typed" type="text" autocomplete="off" placeholder="Type the place name" style="font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:10px;width:min(100%,420px)">
+<button class="primary" id="checkTyped" type="button">Check answer</button>
+</div>
+<div class="feedback" id="feedback" aria-live="polite"></div>
+<div class="row">
+<button id="next" class="primary" type="button" disabled>Next question</button>
+</div>
+</div>
+<div id="result">
+<h2>Quiz complete!</h2>
+<p id="finalScore"></p>
+<button class="primary" id="retry" type="button">Try again</button>
+</div>
+<details>
+<summary>Study key</summary>
+<ol>
+<li>England</li><li>Scotland</li><li>Ireland</li><li>France</li>
+<li>Sweden</li><li>Papal States</li><li>Holy Roman Empire</li><li>Spain</li>
+<li>Sicily</li><li>Hungary</li><li>Naples</li><li>Denmark</li>
+</ol>
+</details>
+<p class="small">Study tip: use your numbered class map alongside this quiz.</p>
+</main>
+<script>
+const places = [
+"England","Scotland","Ireland","France","Sweden","Papal States",
+"Holy Roman Empire","Spain","Sicily","Hungary","Naples","Denmark"
+];
+let order=[], index=0, score=0, answered=false;
+const $=id=>document.getElementById(id);
+function shuffleArray(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function start(){order=shuffleArray(places.map((name,i)=>({number:i+1,name})));index=0;score=0;answered=false;$("score").textContent="Score: 0";$("quiz").hidden=false;$("result").style.display="none";render()}
+function render(){
+ answered=false;let item=order[index];
+ $("progress").textContent=`Question ${index+1} of ${order.length}`;
+ $("question").textContent=`Which place is number ${item.number} on your map?`;
+ $("feedback").textContent="";$("next").disabled=true;$("next").textContent=index===order.length-1?"See results":"Next question";
+ $("typed").value="";$("typedArea").hidden=$("mode").value!=="typed";$("choices").hidden=$("mode").value==="typed";
+ if($("mode").value==="choice"){
+  let wrong=shuffleArray(places.filter(p=>p!==item.name)).slice(0,3);
+  let options=shuffleArray([item.name,...wrong]);
+  $("choices").innerHTML="";
+  options.forEach(option=>{let b=document.createElement("button");b.type="button";b.textContent=option;b.onclick=()=>choose(option,b);$("choices").appendChild(b)});
+ }
+}
+function choose(option,button){
+ if(answered)return;answered=true;let correct=order[index].name;
+ [...$("choices").children].forEach(b=>{b.disabled=true;if(b.textContent===correct)b.classList.add("correct")});
+ if(option===correct){score++;$("feedback").textContent="Correct!";}else{button.classList.add("wrong");$("feedback").textContent=`Not quite. Number ${order[index].number} is ${correct}.`}
+ $("score").textContent=`Score: ${score}`;$("next").disabled=false;
+}
+function checkTyped(){
+ if(answered)return;let guess=$("typed").value.trim().toLowerCase().replace(/[^a-z]/g,"");
+ let correct=order[index].name.toLowerCase().replace(/[^a-z]/g,"");
+ answered=true;
+ if(guess===correct){score++;$("feedback").textContent="Correct!";}else{$("feedback").textContent=`Not quite. Number ${order[index].number} is ${order[index].name}.`}
+ $("score").textContent=`Score: ${score}`;$("next").disabled=false;
+}
+$("checkTyped").onclick=checkTyped;
+$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")checkTyped()});
+$("next").onclick=()=>{if(!answered)return;if(index<order.length-1){index++;render()}else{$("quiz").hidden=true;$("result").style.display="block";$("finalScore").textContent=`You got ${score} out of ${order.length} correct.`}};
+$("retry").onclick=start;$("shuffle").onclick=start;$("mode").onchange=render;
+start();
+</script>
+</body>
+</html>
